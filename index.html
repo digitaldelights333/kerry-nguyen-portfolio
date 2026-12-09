@@ -106,7 +106,7 @@
     background: var(--surface-2);
     border-bottom: 1px solid var(--rule);
   }
-  .chat-schedule {
+  .chat-contact {
     margin-left: auto; flex: none; align-self: center;
     margin-top: 28px;   /* same offset as .chat-id, so name, button and cup body share one line */
     font-size: 14px; font-weight: 500; line-height: 1;
@@ -116,7 +116,7 @@
     font-family: inherit; cursor: pointer;
     transition: background .15s, color .15s;
   }
-  .chat-schedule:hover { background: var(--accent); color: #fff; }
+  .chat-contact:hover { background: var(--accent); color: #fff; }
   .chat-id { min-width: 0; padding-top: 28px; }   /* lines the name up with the cup, not the steam above it */
   .chat-name {
     font-family: "DM Serif Display", Georgia, serif; font-size: 26px; line-height: 1.1;
@@ -226,7 +226,6 @@
     text-decoration: none; cursor: pointer;
     transition: background .15s, border-color .15s;
   }
-  .chat-cta .ext-icon { flex: none; }
   .chat-cta:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
   .chip--quiet { color: var(--muted); border-style: dashed; }
 
@@ -289,7 +288,7 @@
     .msg .av { width: 36px; }
     .user-av { width: 30px; height: 30px; }
     .chips-inline { padding-left: 46px; }
-    .chat-schedule { font-size: 13px; padding: 9px 12px; margin-top: 24px; }
+    .chat-contact { font-size: 13px; padding: 9px 12px; margin-top: 24px; }
   }
 
   /* ===== SECTION HEADING ===== */
@@ -594,7 +593,7 @@
         <div class="chat-id">
           <div class="chat-name" id="chat-name">Portfolio guide</div>
         </div>
-        <button type="button" class="chat-schedule" id="chat-schedule">Schedule a call</button>
+        <a class="chat-contact" id="chat-contact" href="mailto:nguyenkerry1@gmail.com">Email Kerry</a>
       </div>
       <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
       <noscript>
@@ -1084,6 +1083,13 @@ const CASES = [
     palette: "pal-jobsearch",
     icon: ICONS.funnel,
     personal: true,
+    problem: "Finding roles meant checking many company boards and a steady flow of alert emails, then reading each posting to judge fit. Applying to one role end to end could take about 45 minutes. That capped how many roles I could apply to in a day.",
+    insight: "I asked the same questions of every posting: who they wanted, what the company did, and whether it fit what I wanted to do. Questions that repeat can be written down as a standard, so Claude judges fit against that standard and plain scripts handle everything else.",
+    solution: "Built a daily pipeline in Claude Code that delivers job postings that fit my criteria. It pulls postings from company job boards, job search sites, and my alert emails, then drops duplicates, roles already in my tracker, and roles that fail my hard filters. It scores each remaining posting against my rubric and three resume versions, names the best resume to use, and fills in my cover letter. Roles that arrive by email are checked against the company's own career site to confirm the posting is still active. Everything lands in a tracker where I review each role and submit the ones I find interesting.",
+    impactLabel: "Where It Stands",
+    impactStat: null,
+    impactBody: "Set to run each morning on a schedule. Every role, its status, and the context behind it live in one tracker, so I don't check several places to see where I stand. I can give Claude feedback and ask follow-up questions about a posting there, and the suggested resume tells me what kind of company it is before I open the description. I can also point it at my inbox to update statuses and prepare for interviews.",
+    tech: "Kept Claude to judgment and plain scripts to everything else. The weighted scores are computed by a script, not Claude, so they stay consistent from run to run, and I approve every application.",
     video: null,
     doc: null
   }
@@ -1285,12 +1291,11 @@ const CASES = [
 })();
 /* =====================================================================
    HERO CHAT — scripted portfolio guide (no AI / no API calls)
-   Edit ASSISTANT_NAME, SCHEDULE_URL and SPINE below. The chip pathway is in docs/chat-pathway.md.
+   Edit ASSISTANT_NAME, EMAIL and SPINE below. The chip pathway is in docs/chat-pathway.md.
 ===================================================================== */
 (function () {
   const ASSISTANT_NAME = 'Java';
   const EMAIL = 'nguyenkerry1@gmail.com';
-  const SCHEDULE_URL = 'https://calendar.app.google/T8VRGxhvNJ9Gtgd47';   // Google Calendar appointment schedule, opens in a new tab
 
   const logEl = document.getElementById('chat-log');
   const headAvatarEl = document.getElementById('chat-avatar');
@@ -1517,23 +1522,13 @@ const CASES = [
     scrollLog();
   }
 
-  // "Schedule a call" button used in the header and inside answers.
-  function scheduleLink(className, label) {
+  // "Email Kerry" button used inside answers. The header link is plain HTML.
+  function emailLink(className, label) {
     const a = document.createElement('a');
     a.className = className;
-    a.href = SCHEDULE_URL;
+    a.href = 'mailto:' + EMAIL;
     a.textContent = label;
-    a.addEventListener('click', () => track('schedule_clicked', { button_id: 'call_chat' }));
-    if (SCHEDULE_URL === '#') {
-      a.title = 'Booking link coming soon';
-      a.addEventListener('click', (e) => e.preventDefault());
-    } else if (/^https?:/.test(SCHEDULE_URL)) {
-      a.target = '_blank'; a.rel = 'noopener';
-      if (className === 'chat-cta') {
-        a.setAttribute('aria-label', label + ' (opens in a new tab)');
-        a.insertAdjacentHTML('beforeend', '<svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.500v3a1 1 0 0 1-1 1H3.500a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-      }
-    }
+    a.addEventListener('click', () => track('email_clicked', { button_id: 'email_chat' }));
     return a;
   }
 
@@ -1597,7 +1592,7 @@ const CASES = [
         await sleep(120);
       } else if (part && part.cta) {
         const wrap = document.createElement('div');
-        wrap.appendChild(scheduleLink('chat-cta', 'Book a quick intro call'));
+        wrap.appendChild(emailLink('chat-cta', 'Email Kerry'));
         bubble.appendChild(wrap);
         scrollLog();
       } else if (part && part.brk) {
@@ -1666,10 +1661,9 @@ const CASES = [
       say: [
         "Kerry is looking for product roles with AI at the center of a clearly defined product area, on small teams where experts collaborate openly and execute with ownership.",
         { brk: true },
-        "She works best in remote roles with Central time zone overlap, and is open to hybrid roles in the Chicago area. If that sounds like a fit, Kerry would love to learn more about the role.",
+        "She works best in remote roles with Central time zone overlap, and is open to hybrid roles in the Chicago area. If that sounds like a fit, Kerry would love to hear about the role.",
         { brk: true },
         { cta: true },
-        'Prefer email? Contact Kerry at [[href:mailto:' + EMAIL + '|' + EMAIL + ']].',
       ] },
   ];
   const BY_ID = Object.fromEntries(SPINE.map((t) => [t.id, t]));
@@ -1750,13 +1744,8 @@ const CASES = [
     }
   }
 
-  // The header button does not open the booking page directly. It asks Java the
-  // "looking for next" question, and the Schedule a call button in that answer opens the link.
-  const headSchedule = document.getElementById('chat-schedule');
-  if (headSchedule) headSchedule.addEventListener('click', () => {
-    track('schedule_clicked', { button_id: 'call_header' });
-    ask('looking', 'Schedule a call');
-  });
+  const headContact = document.getElementById('chat-contact');
+  if (headContact) headContact.addEventListener('click', () => track('email_clicked', { button_id: 'email_header' }));
 
   /* --- Intro --- */
   async function intro() {
